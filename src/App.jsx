@@ -106,6 +106,23 @@ const App = () => {
     }
   }
 
+  const removeBlog = async (blog) => {
+    if (!window.confirm(`Remove blog ${blog.title} by ${blog.author}?`)) {
+      return
+    }
+
+    try {
+      await blogService.remove(blog.id)
+      setBlogs(blogs.filter(b => b.id !== blog.id))
+      notify(`blog ${blog.title} by ${blog.author} removed`)
+    } catch (error) {
+      notify(errorMessage(error, 'the blog could not be removed'), 'error')
+    }
+  }
+
+  // Se ordena una copia para no mutar el estado
+  const sortedBlogs = [...blogs].sort((a, b) => b.likes - a.likes)
+
   if (user === null) {
     return (
       <div>
@@ -132,8 +149,14 @@ const App = () => {
       <Togglable buttonLabel="create new blog" ref={blogFormRef}>
         <BlogForm createBlog={createBlog} />
       </Togglable>
-      {blogs.map(blog => (
-        <Blog key={blog.id} blog={blog} likeBlog={likeBlog} />
+      {sortedBlogs.map(blog => (
+        <Blog
+          key={blog.id}
+          blog={blog}
+          likeBlog={likeBlog}
+          removeBlog={removeBlog}
+          currentUser={user}
+        />
       ))}
     </div>
   )

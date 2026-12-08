@@ -8,8 +8,11 @@ const blogStyle = {
   marginBottom: 5,
 }
 
-const Blog = ({ blog, likeBlog }) => {
+const Blog = ({ blog, likeBlog, removeBlog, currentUser }) => {
   const [showDetails, setShowDetails] = useState(false)
+
+  // Solo quien agregó el blog ve el botón remove
+  const isOwner = blog.user && currentUser && blog.user.username === currentUser.username
 
   return (
     <div style={blogStyle}>
@@ -26,6 +29,7 @@ const Blog = ({ blog, likeBlog }) => {
             likes {blog.likes} <button onClick={() => likeBlog(blog)}>like</button>
           </div>
           <div>{blog.user?.name}</div>
+          {isOwner && <button onClick={() => removeBlog(blog)}>remove</button>}
         </div>
       )}
     </div>
