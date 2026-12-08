@@ -13,7 +13,11 @@ const App = () => {
   const [blogs, setBlogs] = useState([])
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [user, setUser] = useState(null)
+  // Inicialización perezosa: la sesión guardada se lee una sola vez, al crear el estado
+  const [user, setUser] = useState(() => {
+    const loggedUserJSON = window.localStorage.getItem(STORAGE_KEY)
+    return loggedUserJSON ? JSON.parse(loggedUserJSON) : null
+  })
   const [notification, setNotification] = useState(null)
   const notificationTimeout = useRef(null)
   const blogFormRef = useRef()
@@ -26,15 +30,10 @@ const App = () => {
     fetchBlogs()
   }, [])
 
-  // Al cargar la página, recupera la sesión guardada en localStorage
+  // Mantiene el token del servicio de blogs al día con el usuario de la sesión
   useEffect(() => {
-    const loggedUserJSON = window.localStorage.getItem(STORAGE_KEY)
-    if (loggedUserJSON) {
-      const savedUser = JSON.parse(loggedUserJSON)
-      setUser(savedUser)
-      blogService.setToken(savedUser.token)
-    }
-  }, [])
+    blogService.setToken(user ? user.token : null)
+  }, [user])
 
   const notify = (message, type = 'success') => {
     // Si ya había un mensaje, se cancela su temporizador para que el nuevo dure 5 segundos completos
@@ -54,7 +53,6 @@ const App = () => {
     try {
       const loggedUser = await loginService.login({ username, password })
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(loggedUser))
-      blogService.setToken(loggedUser.token)
       setUser(loggedUser)
       setUsername('')
       setPassword('')
@@ -65,7 +63,6 @@ const App = () => {
 
   const handleLogout = () => {
     window.localStorage.removeItem(STORAGE_KEY)
-    blogService.setToken(null)
     setUser(null)
   }
 
@@ -78,7 +75,7 @@ const App = () => {
         ...returnedBlog,
         user: { id: returnedBlog.user, username: user.username, name: user.name },
       }
-      setBlogs(blogs.concat(blogWithUser))
+      setBlogs(prevBlogs => prevBlogs.concat(blogWithUser))
       notify(`a new blog ${returnedBlog.title} by ${returnedBlog.author} added`)
       return true
     } catch (error) {
@@ -100,7 +97,7 @@ const App = () => {
     try {
       const returnedBlog = await blogService.update(blog.id, changedBlog)
       // El PUT devuelve user sin populate; se conserva el usuario que ya estaba en el estado
-      setBlogs(blogs.map(b => (b.id === blog.id ? { ...returnedBlog, user: blog.user } : b)))
+      setBlogs(prevBlogs => prevBlogs.map(b => (b.id === blog.id ? { ...returnedBlog, user: blog.user } : b)))
     } catch (error) {
       notify(errorMessage(error, 'the like could not be saved'), 'error')
     }
@@ -113,7 +110,7 @@ const App = () => {
 
     try {
       await blogService.remove(blog.id)
-      setBlogs(blogs.filter(b => b.id !== blog.id))
+      setBlogs(prevBlogs => prevBlogs.filter(b => b.id !== blog.id))
       notify(`blog ${blog.title} by ${blog.author} removed`)
     } catch (error) {
       notify(errorMessage(error, 'the blog could not be removed'), 'error')
