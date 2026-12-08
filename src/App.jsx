@@ -1,0 +1,113 @@
+import { useState, useEffect, useRef } from 'react'
+import Blog from './components/Blog'
+import BlogForm from './components/BlogForm'
+import LoginForm from './components/LoginForm'
+import Notification from './components/Notification'
+import blogService from './services/blogs'
+import loginService from './services/login'
+
+const STORAGE_KEY = 'loggedBlogappUser'
+
+const App = () => {
+  const [blogs, setBlogs] = useState([])
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [user, setUser] = useState(null)
+  const [notification, setNotification] = useState(null)
+  const notificationTimeout = useRef(null)
+
+  useEffect(() => {
+    const fetchBlogs = async () => {
+      const initialBlogs = await blogService.getAll()
+      setBlogs(initialBlogs)
+    }
+    fetchBlogs()
+  }, [])
+
+  // Al cargar la página, recupera la sesión guardada en localStorage
+  useEffect(() => {
+    const loggedUserJSON = window.localStorage.getItem(STORAGE_KEY)
+    if (loggedUserJSON) {
+      const savedUser = JSON.parse(loggedUserJSON)
+      setUser(savedUser)
+      blogService.setToken(savedUser.token)
+    }
+  }, [])
+
+  const notify = (message, type = 'success') => {
+    // Si ya había un mensaje, se cancela su temporizador para que el nuevo dure 5 segundos completos
+    clearTimeout(notificationTimeout.current)
+    setNotification({ message, type })
+    notificationTimeout.current = setTimeout(() => {
+      setNotification(null)
+    }, 5000)
+  }
+
+  const errorMessage = (error, fallback) =>
+    error.response?.data?.error || fallback
+
+  const handleLogin = async (event) => {
+    event.preventDefault()
+
+    try {
+      const loggedUser = await loginService.login({ username, password })
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(loggedUser))
+      blogService.setToken(loggedUser.token)
+      setUser(loggedUser)
+      setUsername('')
+      setPassword('')
+    } catch (error) {
+      notify(errorMessage(error, 'wrong username or password'), 'error')
+    }
+  }
+
+  const handleLogout = () => {
+    window.localStorage.removeItem(STORAGE_KEY)
+    blogService.setToken(null)
+    setUser(null)
+  }
+
+  const createBlog = async (blogObject) => {
+    try {
+      const returnedBlog = await blogService.create(blogObject)
+      setBlogs(blogs.concat(returnedBlog))
+      notify(`a new blog ${returnedBlog.title} by ${returnedBlog.author} added`)
+      return true
+    } catch (error) {
+      notify(errorMessage(error, 'the blog could not be created'), 'error')
+      return false
+    }
+  }
+
+  if (user === null) {
+    return (
+      <div>
+        <h2>log in to application</h2>
+        <Notification notification={notification} />
+        <LoginForm
+          username={username}
+          password={password}
+          onUsernameChange={({ target }) => setUsername(target.value)}
+          onPasswordChange={({ target }) => setPassword(target.value)}
+          onSubmit={handleLogin}
+        />
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      <h2>blogs</h2>
+      <Notification notification={notification} />
+      <p>
+        {user.name} logged in <button onClick={handleLogout}>logout</button>
+      </p>
+      <BlogForm createBlog={createBlog} />
+      {blogs.map(blog => (
+        <Blog key={blog.id} blog={blog} />
+      ))}
+    </div>
+  )
+}
+
+export default App
