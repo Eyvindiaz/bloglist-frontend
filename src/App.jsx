@@ -73,12 +73,36 @@ const App = () => {
     try {
       const returnedBlog = await blogService.create(blogObject)
       blogFormRef.current.toggleVisibility()
-      setBlogs(blogs.concat(returnedBlog))
+      // El POST devuelve user como id; se completa con los datos del usuario que inició sesión
+      const blogWithUser = {
+        ...returnedBlog,
+        user: { id: returnedBlog.user, username: user.username, name: user.name },
+      }
+      setBlogs(blogs.concat(blogWithUser))
       notify(`a new blog ${returnedBlog.title} by ${returnedBlog.author} added`)
       return true
     } catch (error) {
       notify(errorMessage(error, 'the blog could not be created'), 'error')
       return false
+    }
+  }
+
+  const likeBlog = async (blog) => {
+    // El backend espera user como id, no como el objeto completo
+    const changedBlog = {
+      title: blog.title,
+      author: blog.author,
+      url: blog.url,
+      likes: blog.likes + 1,
+      user: blog.user?.id,
+    }
+
+    try {
+      const returnedBlog = await blogService.update(blog.id, changedBlog)
+      // El PUT devuelve user sin populate; se conserva el usuario que ya estaba en el estado
+      setBlogs(blogs.map(b => (b.id === blog.id ? { ...returnedBlog, user: blog.user } : b)))
+    } catch (error) {
+      notify(errorMessage(error, 'the like could not be saved'), 'error')
     }
   }
 
@@ -109,7 +133,7 @@ const App = () => {
         <BlogForm createBlog={createBlog} />
       </Togglable>
       {blogs.map(blog => (
-        <Blog key={blog.id} blog={blog} />
+        <Blog key={blog.id} blog={blog} likeBlog={likeBlog} />
       ))}
     </div>
   )
