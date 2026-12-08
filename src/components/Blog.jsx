@@ -16,20 +16,20 @@ const Blog = ({ blog, likeBlog, removeBlog, currentUser }) => {
   const isOwner = blog.user && currentUser && blog.user.username === currentUser.username
 
   return (
-    <div style={blogStyle}>
-      <div>
+    <div style={blogStyle} className="blog">
+      <div className="blog-summary">
         {blog.title} {blog.author}{' '}
         <button onClick={() => setShowDetails(!showDetails)}>
           {showDetails ? 'hide' : 'view'}
         </button>
       </div>
       {showDetails && (
-        <div>
-          <div>{blog.url}</div>
-          <div>
+        <div className="blog-details">
+          <div className="blog-url">{blog.url}</div>
+          <div className="blog-likes">
             likes {blog.likes} <button onClick={() => likeBlog(blog)}>like</button>
           </div>
-          <div>{blog.user?.name}</div>
+          <div className="blog-user">{blog.user?.name}</div>
           {isOwner && <button onClick={() => removeBlog(blog)}>remove</button>}
         </div>
       )}

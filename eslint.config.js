@@ -37,6 +37,13 @@ export default [
     },
   },
   {
+    // Las pruebas usan los globals de Vitest (describe, test, expect, vi)
+    files: ['**/*.test.{js,jsx}', 'testSetup.js'],
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.vitest },
+    },
+  },
+  {
     // vite.config.js corre en Node, no en el navegador
     files: ['vite.config.js'],
     languageOptions: { globals: globals.node },
