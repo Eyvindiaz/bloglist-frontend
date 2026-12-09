@@ -17,3 +17,13 @@ El backend ([bloglist-backend](https://github.com/Eyvindiaz/bloglist-backend)) d
 npm install
 npm run dev
 ```
+
+## Pruebas de extremo a extremo (Playwright)
+
+Están en `e2e/`, un proyecto npm aparte. Hay que levantar a mano los dos servidores:
+
+1. Backend en modo test (base `bloglisttest`): `npm run start:test` en `bloglist-backend`
+2. Frontend: `npm run dev` en este proyecto (puerto 5173)
+3. Pruebas: `cd e2e && npm install && npx playwright test`
+
+Cada prueba vacía la base con `POST /api/testing/reset`, que solo existe en modo test.

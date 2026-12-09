@@ -5,7 +5,8 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import stylisticJs from '@stylistic/eslint-plugin'
 
 export default [
-  { ignores: ['dist'] },
+  // e2e/ es un proyecto aparte (Playwright) con su propia configuración
+  { ignores: ['dist', 'e2e'] },
   js.configs.recommended,
   react.configs.flat.recommended,
   react.configs.flat['jsx-runtime'],
